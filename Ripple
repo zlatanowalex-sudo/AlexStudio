@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spark - Dating App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    .card {
+      transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .card.swipe-left {
+      transform: translateX(-500px) rotate(-30deg) !important;
+      opacity: 0;
+    }
+    .card.swipe-right {
+      transform: translateX(500px) rotate(30deg) !important;
+      opacity: 0;
+    }
+    .profile-pic {
+      background-size: cover;
+      background-position: center;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-white h-screen flex flex-col overflow-hidden">
+
+  <!-- Header -->
+  <header class="bg-zinc-900 border-b border-zinc-800 p-4 flex items-center justify-between">
+    <h1 class="text-3xl font-bold text-pink-500">Spark 🔥</h1>
+    <div class="flex gap-6 text-2xl">
+      <i class="fa-solid fa-fire text-orange-500 cursor-pointer"></i>
+      <i class="fa-solid fa-user cursor-pointer"></i>
+      <i class="fa-solid fa-comment-dots cursor-pointer"></i>
+    </div>
+  </header>
+
+  <!-- Main Stack -->
+  <div id="stack" class="flex-1 flex items-center justify-center relative p-4">
+    <!-- Cards will be injected here by JS -->
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="p-6 flex justify-center gap-8 bg-zinc-900 border-t border-zinc-800">
+    <button onclick="dislike()" 
+            class="w-16 h-16 rounded-full bg-zinc-800 hover:bg-red-600/20 text-red-500 flex items-center justify-center text-4xl transition-all active:scale-90">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    
+    <button onclick="superLike()" 
+            class="w-14 h-14 rounded-full bg-zinc-800 hover:bg-blue-600/20 text-blue-500 flex items-center justify-center text-3xl transition-all active:scale-90">
+      <i class="fa-solid fa-star"></i>
+    </button>
+    
+    <button onclick="like()" 
+            class="w-16 h-16 rounded-full bg-zinc-800 hover:bg-green-600/20 text-green-500 flex items-center justify-center text-4xl transition-all active:scale-90">
+      <i class="fa-solid fa-heart"></i>
+    </button>
+  </div>
+
+  <!-- Match Modal -->
+  <div id="matchModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+    <div class="bg-zinc-900 rounded-3xl p-8 max-w-sm w-full text-center">
+      <h2 class="text-5xl font-bold text-pink-500 mb-2">It's a Match! 🎉</h2>
+      <p id="matchName" class="text-2xl mb-8"></p>
+      <div class="flex justify-center gap-6 mb-10">
+        <div id="matchPhotoYou" class="w-32 h-32 rounded-2xl profile-pic border-4 border-white"></div>
+        <div id="matchPhotoThem" class="w-32 h-32 rounded-2xl profile-pic border-4 border-white"></div>
+      </div>
+      <button onclick="closeMatch()" 
+              class="bg-pink-600 hover:bg-pink-700 w-full py-4 rounded-2xl text-lg font-semibold">
+        Send a Message
+      </button>
+      <button onclick="closeMatch()" 
+              class="mt-3 text-zinc-400 w-full py-4 text-lg">
+        Keep Swiping
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Sample profiles (you can add more or connect to a real backend later)
+    let profiles = [
+      {
+        id: 1,
+        name: "Emma",
+        age: 24,
+        bio: "Adventure seeker 🌍 Love hiking, coffee, and deep conversations",
+        distance: "3 km away",
+        photo: "https://picsum.photos/id/1011/800/1200",
+        liked: false
+      },
+      {
+        id: 2,
+        name: "Liam",
+        age: 27,
+        bio: "Professional photographer 📸 Dog dad 🐕 Let's explore the city",
+        distance: "8 km away",
+        photo: "https://picsum.photos/id/64/800/1200",
+        liked: false
+      },
+      {
+        id: 3,
+        name: "Sophia",
+        age: 23,
+        bio: "Yoga instructor 🧘‍♀️ Plant mom 🌿 Looking for someone who makes me laugh",
+        distance: "1 km away",
+        photo: "https://picsum.photos/id/1027/800/1200",
+        liked: false
+      },
+      {
+        id: 4,
+        name: "Noah",
+        age: 29,
+        bio: "Tech nerd who loves cooking Italian food 🍝",
+        distance: "12 km away",
+        photo: "https://picsum.photos/id/201/800/1200",
+        liked: false
+      }
+    ];
+
+    let currentIndex = 0;
+    let stackElement = document.getElementById('stack');
+    let matchModal = document.getElementById('matchModal');
+
+    function createCard(profile) {
+      const card = document.createElement('div');
+      card.className = `card absolute w-full max-w-[380px] h-[520px] bg-zinc-900 rounded-3xl overflow-hidden shadow-2xl border border-zinc-700`;
+      card.style.zIndex = profiles.length - currentIndex;
+      card.innerHTML = `
+        <div class="profile-pic w-full h-full relative" style="background-image: url('${profile.photo}')">
+          <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-6">
+            <div class="flex items-center gap-3">
+              <h2 class="text-4xl font-bold">${profile.name}</h2>
+              <span class="text-3xl">${profile.age}</span>
+            </div>
+            <p class="text-zinc-300 mt-1">${profile.distance}</p>
+            <p class="text-zinc-200 mt-4 line-clamp-3">${profile.bio}</p>
+          </div>
+          
+          <!-- Like / Dislike overlay labels -->
+          <div class="absolute top-8 left-8 text-6xl font-bold text-green-500 rotate-12 border-4 border-green-500 px-6 py-2 rounded-2xl opacity-0 like-label">LIKE</div>
+          <div class="absolute top-8 right-8 text-6xl font-bold text-red-500 -rotate-12 border-4 border-red-500 px-6 py-2 rounded-2xl opacity-0 nope-label">NOPE</div>
+        </div>
+      `;
+      
+      // Add swipe functionality with mouse/touch
+      makeDraggable(card, profile);
+      return card;
+    }
+
+    function renderCards() {
+      stackElement.innerHTML = '';
+      for (let i = currentIndex; i < profiles.length; i++) {
+        const card = createCard(profiles[i]);
+        stackElement.appendChild(card);
+      }
+    }
+
+    // Simple drag-to-swipe logic
+    function makeDraggable(card, profile) {
+      let startX = 0;
+      let currentX = 0;
+      let isDragging = false;
+
+      card.addEventListener('mousedown', startDrag);
+      card.addEventListener('touchstart', startDrag);
+
+      function startDrag(e) {
+        isDragging = true;
+        startX = e.type === 'mousedown' ? e.clientX : e.touches[0].clientX;
+        card.style.transition = 'none';
+      }
+
+      document.addEventListener('mousemove', drag);
+      document.addEventListener('touchmove', drag);
+
+      function drag(e) {
+        if (!isDragging) return;
+        currentX = (e.type === 'mousemove' ? e.clientX : e.touches[0].clientX) - startX;
+        
+        card.style.transform = `translateX(${currentX}px) rotate(${currentX / 15}deg)`;
+        
+        // Show overlay labels
+        const likeLabel = card.querySelector('.like-label');
+        const nopeLabel = card.querySelector('.nope-label');
+        
+        if (currentX > 80) {
+          likeLabel.style.opacity = Math.min(currentX / 150, 1);
+          nopeLabel.style.opacity = 0;
+        } else if (currentX < -80) {
+          nopeLabel.style.opacity = Math.min(Math.abs(currentX) / 150, 1);
+          likeLabel.style.opacity = 0;
+        } else {
+          likeLabel.style.opacity = nopeLabel.style.opacity = 0;
+        }
+      }
+
+      document.addEventListener('mouseup', endDrag);
+      document.addEventListener('touchend', endDrag);
+
+      function endDrag() {
+        if (!isDragging) return;
+        isDragging = false;
+        
+        card.style.transition = 'all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+        
+        if (currentX > 150) {
+          card.classList.add('swipe-right');
+          setTimeout(() => handleSwipe(profile, 'right'), 400);
+        } else if (currentX < -150) {
+          card.classList.add('swipe-left');
+          setTimeout(() => handleSwipe(profile, 'left'), 400);
+        } else {
+          card.style.transform = 'translateX(0) rotate(0)';
+        }
+        
+        currentX = 0;
+      }
+    }
+
+    function handleSwipe(profile, direction) {
+      if (direction === 'right') {
+        profile.liked = true;
+        // 30% chance of match for demo
+        if (Math.random() < 0.3) {
+          showMatch(profile);
+        }
+      }
+      currentIndex++;
+      renderCards();
+    }
+
+    function like() {
+      const topCard = stackElement.children[0];
+      if (topCard) {
+        topCard.classList.add('swipe-right');
+        setTimeout(() => {
+          handleSwipe(profiles[currentIndex], 'right');
+        }, 400);
+      }
+    }
+
+    function dislike() {
+      const topCard = stackElement.children[0];
+      if (topCard) {
+        topCard.classList.add('swipe-left');
+        setTimeout(() => {
+          handleSwipe(profiles[currentIndex], 'left');
+        }, 400);
+      }
+    }
+
+    function superLike() {
+      alert("Super Like sent! 💙 (In a real app this would boost visibility)");
+      dislike(); // just for demo, you can make it different
+    }
+
+    function showMatch(profile) {
+      document.getElementById('matchName').textContent = `You and ${profile.name}`;
+      document.getElementById('matchPhotoYou').style.backgroundImage = `url('https://picsum.photos/id/64/800/1200')`; // your photo
+      document.getElementById('matchPhotoThem').style.backgroundImage = `url('${profile.photo}')`;
+      matchModal.classList.remove('hidden');
+    }
+
+    function closeMatch() {
+      matchModal.classList.add('hidden');
+    }
+
+    // Initialize
+    renderCards();
+  </script>
+</body>
+</html>
